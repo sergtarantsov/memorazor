@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greek Memorazor</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #1E88E5; 
+            --text-color: #E0E0E0;
+            --correct-color: #4CAF50;
+            --incorrect-color: #CF6679;
+            --warning-color: #FFC107;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .dict-selector {
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dict-selector select {
+            padding: 10px;
+            font-size: 16px;
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--primary-color);
+            border-radius: 5px;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--primary-color);
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+
+        .section {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .progress-wrapper {
+            margin-bottom: 20px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .progress-text {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: #333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .action-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background-color: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .action-btn:hover {
+            opacity: 0.9;
+        }
+
+        #quiz-container, .result-container {
+            background-color: var(--surface-color);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .question {
+            font-size: 24px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 2px solid #333;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.2s;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary-color);
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color);
+            border-color: var(--correct-color);
+            color: #fff;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--incorrect-color);
+            border-color: var(--incorrect-color);
+            color: #fff;
+        }
+
+        #next-btn, #next-flashcard-btn {
+            display: none;
+        }
+
+        #flashcard-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            overflow: hidden; 
+            padding: 10px 0; 
+        }
+
+        .flashcard {
+            background-color: transparent;
+            width: 100%;
+            height: 250px;
+            perspective: 1000px;
+            cursor: pointer;
+            margin-top: 10px;
+            touch-action: pan-y;
+            position: relative; 
+        }
+
+        @keyframes slideOutLeft {
+            to { transform: translateX(-150%); opacity: 0; }
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(150%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .slide-out {
+            animation: slideOutLeft 0.3s forwards ease-in;
+            pointer-events: none; 
+        }
+
+        .slide-in {
+            animation: slideInRight 0.3s forwards ease-out;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border-radius: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .flashcard-front {
+            background-color: var(--surface-color);
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .flashcard-back {
+            background-color: #333;
+            color: var(--text-color);
+            transform: rotateY(180deg);
+        }
+
+        #error-msg {
+            display: none;
+            color: var(--incorrect-color);
+            background: rgba(207, 102, 121, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+    </style>
+    
+    <script src="dictionary.js"></script>
+</head>
+<body>
+
+    <h1>Greek Memorazor</h1>
+
+    <div id="error-msg">Error: File <b>dictionary.js</b> not found! Make sure both files are in the same folder.</div>
+
+    <div class="dict-selector" id="dict-selector-container">
+        <select id="dictionary-select" onchange="changeDictionary()">
+            </select>
+    </div>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showSection('quiz')">Quiz</button>
+        <button class="tab-btn" onclick="showSection('flashcards')">Flashcards</button>
+    </div>
+
+    <div id="quiz" class="section active">
+        <div id="quiz-game-view">
+            <div class="progress-wrapper">
+                <div class="progress-text" id="quiz-progress-text">Question 1 of ...</div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="quiz-progress-bar"></div>
+                </div>
+            </div>
+            <div id="quiz-container">
+                <div class="question" id="question-text">Loading...</div>
+                <div class="options" id="options-container"></div>
+                <button id="next-btn" class="action-btn" onclick="nextQuizQuestion()">Next Question</button>
+            </div>
+        </div>
+
+        <div id="quiz-result-view" class="result-container" style="display: none;">
+            <h2 style="color: var(--correct-color); margin-top: 0;">Quiz Completed!</h2>
+            <div id="quiz-score-text" style="font-size: 28px; margin: 20px 0; font-weight: bold; color: #fff;">0 of 0</div>
+            <div id="quiz-feedback-text" style="font-size: 18px; color: #aaa; margin-bottom: 25px;">Excellent result!</div>
+            <button class="action-btn" onclick="initQuiz()">Try Again 🔄</button>
+        </div>
+    </div>
+
+    <div id="flashcards" class="section">
+        <div class="progress-wrapper">
+            <div class="progress-text" id="flashcard-progress-text">Card 1 of ...</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="flashcard-progress-bar"></div>
+            </div>
+        </div>
+        <div id="flashcard-wrapper">
+            <div class="flashcard" id="single-flashcard" onclick="flipCard()">
+                <div class="flashcard-inner" id="flashcard-inner">
+                    <div class="flashcard-front" id="flashcard-front">Loading...</div>
+                    <div class="flashcard-back" id="flashcard-back">...</div>
+                </div>
+            </div>
+            <button id="next-flashcard-btn" class="action-btn" onclick="nextFlashcard()">Next Card ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        let currentVocab = []; 
+
+        // --- Local Storage Management (Mistakes) ---
+        function getMistakes() {
+            const m = localStorage.getItem('greek_mistakes');
+            return m ? JSON.parse(m) : [];
+        }
+
+        function saveMistakes(mistakesArray) {
+            localStorage.setItem('greek_mistakes', JSON.stringify(mistakesArray));
+            updateMistakesDropdownText();
+        }
+
+        function addMistake(wordObj) {
+            const mistakes = getMistakes();
+            mistakes.push(wordObj); 
+            saveMistakes(mistakes);
+        }
+
+        function removeMistake(wordObj) {
+            let mistakes = getMistakes();
+            mistakes = mistakes.filter(w => w.el !== wordObj.el);
+            saveMistakes(mistakes);
+        }
+
+        function updateMistakesDropdownText() {
+            const opt = document.getElementById('opt-mistakes');
+            if (opt) {
+                const count = getMistakes().length;
+                opt.textContent = `🛑 Mistakes to review (${count} words)`;
+            }
+        }
+
+        // --- Initialization ---
+        window.onload = function() {
+            if (typeof dictionaries === 'undefined') {
+                document.getElementById('error-msg').style.display = 'block';
+                document.getElementById('dict-selector-container').style.display = 'none';
+            } else {
+                initApp();
+            }
+        };
+
+        function initApp() {
+            const selectElement = document.getElementById('dictionary-select');
+            
+            let allWords = [];
+            for (let category in dictionaries) {
+                if (category !== "All words (Combined)") {
+                    allWords = allWords.concat(dictionaries[category]);
+                }
+            }
+            dictionaries["All words (Combined)"] = allWords;
+
+            let errorOpt = document.createElement('option');
+            errorOpt.value = "Mistakes";
+            errorOpt.id = "opt-mistakes";
+            selectElement.appendChild(errorOpt);
+
+            for (let category in dictionaries) {
+                let option = document.createElement('option');
+                option.value = category;
+                option.textContent = category + ` (${dictionaries[category].length} words)`;
+                selectElement.appendChild(option);
+            }
+
+            selectElement.value = "All words (Combined)";
+
+            updateMistakesDropdownText();
+            changeDictionary();
+            setupSwipe(); 
+        }
+
+        function changeDictionary() {
+            const selectElement = document.getElementById('dictionary-select');
+            const selectedCategory = selectElement.value;
+            
+            if (selectedCategory === "Mistakes") {
+                currentVocab = getMistakes();
+                if (currentVocab.length === 0) {
+                    alert('You have no mistakes to practice yet! Great job 🎉 Choose another dictionary.');
+                    selectElement.value = "All words (Combined)";
+                    changeDictionary(); 
+                    return;
+                }
+            } else {
+                currentVocab = [...dictionaries[selectedCategory]];
+            }
+            
+            initFlashcards();
+            initQuiz();
+        }
+
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function shuffleArray(arr) {
+            return arr.sort(() => Math.random() - 0.5);
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // --- Flashcards Logic ---
+        let currentFlashcardIndex = 0;
+        let shuffledFlashcardVocab = [];
+        let isAnimating = false; 
+
+        function initFlashcards() {
+            if (currentVocab.length === 0) return;
+            shuffledFlashcardVocab = shuffleArray([...currentVocab]);
+            currentFlashcardIndex = 0;
+            
+            const cardElement = document.getElementById('single-flashcard');
+            cardElement.className = 'flashcard'; 
+            
+            updateFlashcardUI();
+        }
+
+        function updateFlashcardUI() {
+            const word = shuffledFlashcardVocab[currentFlashcardIndex];
+            const cardElement = document.getElementById('single-flashcard');
+            const nextBtn = document.getElementById('next-flashcard-btn');
+            
+            nextBtn.style.display = 'none';
+
+            const total = shuffledFlashcardVocab.length;
+            const progressPercent = ((currentFlashcardIndex) / total) * 100;
+            document.getElementById('flashcard-progress-bar').style.width = progressPercent + '%';
+            document.getElementById('flashcard-progress-text').textContent = `Card ${currentFlashcardIndex + 1} of ${total}`;
+
+            cardElement.classList.remove('flipped');
+            
+            document.getElementById('flashcard-front').textContent = word.el;
+            document.getElementById('flashcard-back').textContent = word.en;
+        }
+
+        function flipCard() {
+            if (isAnimating) return; 
+            
+            const card = document.getElementById('single-flashcard');
+            const nextBtn = document.getElementById('next-flashcard-btn');
+            
+            card.classList.toggle('flipped');
+
+            if (card.classList.contains('flipped')) {
+                nextBtn.style.display = 'inline-block';
+            } else {
+                nextBtn.style.display = 'none';
+            }
+        }
+
+        function nextFlashcard() {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const cardElement = document.getElementById('single-flashcard');
+            
+            cardElement.classList.add('slide-out');
+            document.getElementById('next-flashcard-btn').style.display = 'none';
+
+            setTimeout(() => {
+                currentFlashcardIndex++;
+                
+                if (currentFlashcardIndex >= shuffledFlashcardVocab.length) {
+                    alert('Great! You have completed this category in flashcards. Starting a new round!');
+                    initFlashcards();
+                    isAnimating = false;
+                    return;
+                }
+
+                updateFlashcardUI();
+
+                cardElement.classList.remove('slide-out');
+                cardElement.classList.add('slide-in');
+
+                setTimeout(() => {
+                    cardElement.classList.remove('slide-in');
+                    isAnimating = false;
+                }, 300); 
+
+            }, 300); 
+        }
+
+        function setupSwipe() {
+            const flashcardElement = document.getElementById('single-flashcard');
+            let touchStartX = 0;
+            let touchEndX = 0;
+
+            flashcardElement.addEventListener('touchstart', function(event) {
+                touchStartX = event.changedTouches[0].screenX;
+            }, {passive: true});
+
+            flashcardElement.addEventListener('touchend', function(event) {
+                touchEndX = event.changedTouches[0].screenX;
+                handleSwipe();
+            }, {passive: true});
+
+            function handleSwipe() {
+                const swipeThreshold = 50; 
+                if (touchStartX - touchEndX > swipeThreshold) {
+                    const card = document.getElementById('single-flashcard');
+                    if (card.classList.contains('flipped') && !isAnimating) {
+                        nextFlashcard();
+                    }
+                }
+            }
+        }
+
+        // --- Quiz Logic ---
+        let currentCorrectAnswer = null;
+        let currentQuizIndex = 0;
+        let shuffledQuizVocab = [];
+        let correctAnswersCount = 0; 
+
+        function initQuiz() {
+            if (currentVocab.length === 0) return;
+            shuffledQuizVocab = shuffleArray([...currentVocab]);
+            currentQuizIndex = 0;
+            correctAnswersCount = 0; 
+
+            document.getElementById('quiz-game-view').style.display = 'block';
+            document.getElementById('quiz-result-view').style.display = 'none';
+
+            loadNextQuestion();
+        }
+
+        function loadNextQuestion() {
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const nextBtn = document.getElementById('next-btn');
+            
+            optionsContainer.innerHTML = '';
+            nextBtn.style.display = 'none';
+
+            const total = shuffledQuizVocab.length;
+            const progressPercent = ((currentQuizIndex) / total) * 100;
+            document.getElementById('quiz-progress-bar').style.width = progressPercent + '%';
+            document.getElementById('quiz-progress-text').textContent = `Question ${currentQuizIndex + 1} of ${total}`;
+
+            const correctWord = shuffledQuizVocab[currentQuizIndex];
+            const direction = Math.random() > 0.5 ? 'el_to_en' : 'en_to_el';
+            currentCorrectAnswer = direction === 'el_to_en' ? correctWord.en : correctWord.el;
+            questionText.textContent = `How do you translate: "${direction === 'el_to_en' ? correctWord.el : correctWord.en}"?`;
+
+            let options = [currentCorrectAnswer];
+            const optionsNeeded = Math.min(4, Math.max(currentVocab.length, 4)); 
+            
+            while (options.length < 4) {
+                const globalCategories = Object.keys(dictionaries).filter(k => k !== "All words (Combined)" && k !== "Mistakes");
+                const randomCat = getRandomItem(globalCategories);
+                const randomWord = getRandomItem(dictionaries[randomCat]);
+                
+                const wrongOption = direction === 'el_to_en' ? randomWord.en : randomWord.el;
+                if (!options.includes(wrongOption)) {
+                    options.push(wrongOption);
+                }
+            }
+
+            options = shuffleArray(options);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => checkAnswer(btn, opt);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(clickedBtn, selectedText) {
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => btn.style.pointerEvents = 'none');
+            
+            const correctWordObj = shuffledQuizVocab[currentQuizIndex];
+
+            if (selectedText === currentCorrectAnswer) {
+                clickedBtn.classList.add('correct');
+                correctAnswersCount++; 
+                
+                if (document.getElementById('dictionary-select').value === "Mistakes") {
+                    removeMistake(correctWordObj);
+                }
+            } else {
+                clickedBtn.classList.add('incorrect');
+                
+                addMistake(correctWordObj);
+
+                allBtns.forEach(btn => {
+                    if (btn.textContent === currentCorrectAnswer) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+            
+            document.getElementById('next-btn').style.display = 'inline-block';
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= shuffledQuizVocab.length) {
+                showQuizResults(); 
+                return;
+            }
+            loadNextQuestion();
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-game-view').style.display = 'none';
+            document.getElementById('quiz-result-view').style.display = 'block';
+
+            const total = shuffledQuizVocab.length;
+            document.getElementById('quiz-score-text').textContent = `Correct: ${correctAnswersCount} of ${total}`;
+
+            const scorePercent = (correctAnswersCount / total) * 100;
+            let feedback = "";
+            if (scorePercent === 100) {
+                feedback = "Excellent! Perfect score! 🏆";
+            } else if (scorePercent >= 80) {
+                feedback = "Great result! You know these words very well! 🔥";
+            } else if (scorePercent >= 50) {
+                feedback = "Good, but there is room for improvement. 👍";
+            } else {
+                feedback = "Needs more practice. Words have been added to the mistakes section! 📚";
+            }
+            document.getElementById('quiz-feedback-text').textContent = feedback;
+            
+            if (document.getElementById('dictionary-select').value === "Mistakes") {
+                currentVocab = getMistakes(); 
+            }
+        }
+    </script>
+</body>
+</html>
